@@ -1,0 +1,415 @@
+openapi: 3.0.0
+info:
+  title: API de Chistes y Matemáticas
+  description: API REST para obtener chistes de diferentes fuentes y realizar operaciones matemáticas
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@jokesapi.com
+
+servers:
+  - url: http://localhost:3000
+    description: Servidor de desarrollo
+
+tags:
+  - name: Chistes
+    description: Operaciones relacionadas con chistes
+  - name: Matemáticas
+    description: Operaciones matemáticas
+
+paths:
+  /jokes/paired:
+    get:
+      tags:
+        - Chistes
+      summary: Obtener chistes emparejados de Chuck Norris y Dad Jokes
+      description: Consulta en paralelo las APIs de Chuck Norris y Dad Jokes, y devuelve pares de chistes combinados creativamente
+      parameters:
+        - in: query
+          name: count
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 5
+          description: Número de pares de chistes a obtener (entre 1 y 10)
+      responses:
+        '200':
+          description: Chistes emparejados obtenidos exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 5
+                  jokes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        chuck:
+                          type: string
+                          example: "Chuck Norris counted to infinity. Twice."
+                        dad:
+                          type: string
+                          example: "Why did the math book look sad? Because it had too many problems."
+                        combinado:
+                          type: string
+                          example: "Chuck Norris counted to infinity. Also, it had too many problems."
+        '400':
+          description: Parámetro count inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor al obtener chistes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /jokes:
+    get:
+      tags:
+        - Chistes
+      summary: Obtener chiste aleatorio de la base de datos
+      description: Devuelve un chiste aleatorio almacenado en la base de datos
+      responses:
+        '200':
+          description: Chiste obtenido exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  joke:
+                    type: string
+                    example: "¿Por qué los programadores prefieren el modo oscuro? Porque la luz atrae bugs."
+                  source:
+                    type: string
+                    example: "database"
+                  id:
+                    type: integer
+                    example: 1
+        '404':
+          description: No hay chistes disponibles en la base de datos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Chistes
+      summary: Crear un nuevo chiste
+      description: Guarda un chiste en la base de datos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  example: "¿Por qué los programadores prefieren el modo oscuro? Porque la luz atrae bugs."
+                source:
+                  type: string
+                  example: "custom"
+      responses:
+        '201':
+          description: Chiste creado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Chiste creado exitosamente"
+                  joke:
+                    $ref: '#/components/schemas/Joke'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /jokes/{type}:
+    get:
+      tags:
+        - Chistes
+      summary: Obtener chiste de una fuente específica
+      description: Obtiene un chiste de Chuck Norris API o Dad Jokes API según el tipo especificado
+      parameters:
+        - in: path
+          name: type
+          required: true
+          schema:
+            type: string
+            enum: [Chuck, Dad, chuck, dad]
+          description: Tipo de chiste (Chuck o Dad)
+      responses:
+        '200':
+          description: Chiste obtenido exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  joke:
+                    type: string
+                    example: "Chuck Norris can divide by zero."
+                  source:
+                    type: string
+                    example: "Chuck Norris API"
+        '400':
+          description: Tipo de chiste no válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /jokes/{number}:
+    put:
+      tags:
+        - Chistes
+      summary: Actualizar un chiste
+      description: Actualiza el texto de un chiste existente en la base de datos
+      parameters:
+        - in: path
+          name: number
+          required: true
+          schema:
+            type: integer
+          description: ID del chiste a actualizar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  example: "Nuevo texto del chiste actualizado"
+      responses:
+        '200':
+          description: Chiste actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Chiste actualizado exitosamente"
+                  joke:
+                    $ref: '#/components/schemas/Joke'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Chiste no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - Chistes
+      summary: Eliminar un chiste
+      description: Elimina un chiste de la base de datos
+      parameters:
+        - in: path
+          name: number
+          required: true
+          schema:
+            type: integer
+          description: ID del chiste a eliminar
+      responses:
+        '200':
+          description: Chiste eliminado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Chiste eliminado exitosamente"
+                  id:
+                    type: integer
+                    example: 1
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Chiste no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /math/lcm:
+    get:
+      tags:
+        - Matemáticas
+      summary: Calcular mínimo común múltiplo
+      description: Calcula el mínimo común múltiplo (MCM) de una lista de números enteros
+      parameters:
+        - in: query
+          name: numbers
+          required: true
+          schema:
+            type: string
+          description: Lista de números separados por comas
+          example: "12,18,24"
+      responses:
+        '200':
+          description: MCM calculado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  numbers:
+                    type: array
+                    items:
+                      type: integer
+                    example: [12, 18, 24]
+                  lcm:
+                    type: integer
+                    example: 72
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /math/increment:
+    get:
+      tags:
+        - Matemáticas
+      summary: Incrementar un número
+      description: Devuelve el número proporcionado más 1
+      parameters:
+        - in: query
+          name: number
+          required: true
+          schema:
+            type: integer
+          description: Número entero a incrementar
+          example: 42
+      responses:
+        '200':
+          description: Número incrementado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  original:
+                    type: integer
+                    example: 42
+                  result:
+                    type: integer
+                    example: 43
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Joke:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        text:
+          type: string
+          example: "¿Por qué los programadores prefieren el modo oscuro?"
+        source:
+          type: string
+          example: "custom"
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-12-19T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-12-19T10:00:00Z"
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Error message"
+        message:
+          type: string
+          example: "Detailed error message"

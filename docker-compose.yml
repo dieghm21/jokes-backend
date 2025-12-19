@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: jokes_postgres
+    environment:
+      POSTGRES_DB: jokes_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - jokes_network
+
+  api:
+    build: .
+    container_name: jokes_api
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: jokes_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      NODE_ENV: production
+    depends_on:
+      - postgres
+    networks:
+      - jokes_network
+
+volumes:
+  postgres_data:
+
+networks:
+  jokes_network:
+    driver: bridge
